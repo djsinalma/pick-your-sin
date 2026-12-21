@@ -1,5 +1,5 @@
 // PICK YOUR SIN logo: chrome-white blackletter (Grenze Gotisch Black, SIL OFL, scripts/logo/) after Phil's
-// "Seven Deadly Sins" reference: "Pick your" over a giant "Sin", with the split-screen glow behind it
+// "Seven Deadly Sins" reference: "pick your" over a giant "sin" (all lowercase), with the split-screen glow behind it
 // (cyan left = option A, pink right = option B).
 // Rendered with Playwright (Chromium) to a transparent PNG, then to webp:
 //   node scripts/logo.mjs   ->  public/img/pys-logo.webp (needs python3 + Pillow for the webp step)
@@ -29,8 +29,8 @@ html, body { margin: 0; background: transparent; }
   -webkit-background-clip: text; background-clip: text; color: transparent; }
 .sin .glow { filter: blur(34px); }
 </style></head><body><div class="l">
-<div class="w top"><span class="glow">Pick your</span><span class="stroke">Pick your</span><span class="fill">Pick your</span></div>
-<div class="w sin"><span class="glow">Sin</span><span class="stroke">Sin</span><span class="fill">Sin</span></div></div></body></html>`;
+<div class="w top"><span class="glow">pick your</span><span class="stroke">pick your</span><span class="fill">pick your</span></div>
+<div class="w sin"><span class="glow">sin</span><span class="stroke">sin</span><span class="fill">sin</span></div></div></body></html>`;
 
 const browser = await pw.chromium.launch();
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
