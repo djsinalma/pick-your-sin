@@ -2,7 +2,7 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-21.3";
+const BUILD = "2026-12-21.4";
 
 import * as Fx from "/kit/fx.js?v=2026-12-19.4";
 import { h, toast, confetti, qrSvg, keepAwake, toggleFullscreen } from "/kit/kit.js?v=2026-12-19.4";
@@ -951,6 +951,18 @@ setInterval(() => { if (ws?.readyState === 1) ws.send(JSON.stringify({ t: "ping"
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && session && wantSocket && (!ws || ws.readyState >= 2)) { retry = 0; connect(); }
 });
+// After a deploy: a page that was left open (or restored from the back/forward cache) on the home or lobby screen
+// fetches the running version and reloads once if it is newer. In a room, the server's state message does the same.
+async function checkBuild() {
+  const r = await fetch("/api/build", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+  if (!r?.build || r.build === BUILD) return;
+  const key = "pys:reloaded:" + r.build;
+  if (sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, "1");
+  location.reload();
+}
+checkBuild();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkBuild(); });
 window.addEventListener("pageshow", (e) => { if (e.persisted && session && wantSocket && (!ws || ws.readyState >= 2)) { retry = 0; connect(); } });
 
 // ---- TV stage (camera, lights, live reactions, moments of the night; see stage.js) ------

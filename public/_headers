@@ -1,0 +1,7 @@
+# The page itself is always revalidated, so a deploy shows up on the next load.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/admin
+  Cache-Control: no-cache

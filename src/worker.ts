@@ -1,6 +1,7 @@
 // PICK YOUR SIN worker: routes API calls to game rooms and the content database, serves the static app.
 import type { Content } from "./content";
 import type { Room } from "./room";
+import { BUILD } from "./build";
 
 export { Content } from "./content";
 export { Room } from "./room";
@@ -33,6 +34,9 @@ export default {
     const url = new URL(req.url);
     const path = url.pathname;
     const content = () => env.CONTENT.get(env.CONTENT.idFromName("global"));
+
+    // The running version: open home screens check it and reload themselves after a deploy.
+    if (path === "/api/build") return json({ build: BUILD });
 
     if (path === "/api/rooms" && req.method === "POST") {
       for (let i = 0; i < 8; i++) {
