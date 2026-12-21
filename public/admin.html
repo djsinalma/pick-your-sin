@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>PICK YOUR SIN · admin</title>
+  <link rel="icon" type="image/png" href="/img/sa-favicon.png">
+  <link rel="stylesheet" href="/kit/kit.css?v=2026-12-21.1">
+  <link rel="stylesheet" href="/style.css?v=2026-12-21.1">
+  <style>
+    .app { width: min(100%, 860px); }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 3; }
+    .tabs button[aria-selected="true"] { background: var(--pink-soft); border-color: var(--pink); }
+    .item { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 10px; border-radius: 10px; background: var(--card-2); }
+    .item.off { opacity: 0.45; }
+    .item input[type=text] { background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 6px; width: 100%; font-size: 15px; }
+    .item input[type=text]:focus { border-color: var(--pink); outline: none; background: #0d0d0d; }
+    .item .acts { display: flex; gap: 6px; align-items: center; }
+    .list { display: grid; gap: 6px; }
+    select.input { font-size: 15px; padding: 10px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .grid2 label { display: grid; gap: 6px; }
+    .grid2 .input { font-size: 16px; padding: 10px; }
+    .toggle { width: 42px; height: 24px; border-radius: 12px; border: 0; background: #444; position: relative; cursor: pointer; }
+    .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+    .toggle[aria-checked="true"] { background: var(--pink); }
+    .toggle[aria-checked="true"]::after { left: 21px; }
+    .del { background: none; border: 0; color: var(--subtle); font-size: 18px; cursor: pointer; padding: 4px 6px; }
+    .del:hover { color: var(--pink); }
+  </style>
+</head>
+<body>
+  <main id="app" class="app"></main>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module">
+    const $app = document.getElementById("app");
+    const $toast = document.getElementById("toast");
+    let token = sessionStorage.getItem("pys:admin") || "";
+    let data = null;
+    let tab = "question";
+
+    function h(tag, attrs = {}, ...kids) {
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs || {})) {
+        if (v == null || v === false) continue;
+        if (k === "class") el.className = v;
+        else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+        else if (k === "value") el.value = v;
+        else el.setAttribute(k, v === true ? "" : v);
+      }
+      for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+      return el;
+    }
+    function toast(m) { $toast.textContent = m; $toast.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => $toast.hidden = true, 2500); }
+
+    async function api(method, path, body) {
+      const res = await fetch("/api/admin/" + path, { method, headers: { authorization: "Bearer " + token, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      const out = await res.json().catch(() => ({}));
+      if (res.status === 401) { token = ""; sessionStorage.removeItem("pys:admin"); renderLogin("Wrong password."); throw new Error("auth"); }
+      if (!res.ok) { toast(out.error || "Something went wrong"); throw new Error(out.error); }
+      return out;
+    }
+    async function reload() { data = await api("GET", "content"); render(); }
+
+    function renderLogin(err) {
+      const pw = h("input", { class: "input", type: "password", placeholder: "Admin password", autocomplete: "current-password" });
+      const go = async () => { token = pw.value.trim(); sessionStorage.setItem("pys:admin", token); try { await reload(); } catch {} };
+      pw.addEventListener("keydown", (e) => e.key === "Enter" && go());
+      $app.replaceChildren(h("section", { class: "screen" },
+        h("div", { class: "logo" }, h("h1", { class: "logo__mark" }, h("img", { src: "/img/pys-logo.webp", alt: "PICK YOUR SIN" })), h("p", { class: "logo__tag" }, "admin")),
+        h("div", { class: "card" }, h("span", { class: "label" }, "Password"), pw, err ? h("p", { style: "color:var(--pink)" }, err) : null, h("button", { class: "btn", onclick: go }, "Enter"))));
+      pw.focus();
+    }
+
+    const toggle = (on, fn) => h("button", { class: "toggle", role: "switch", "aria-checked": String(!!on), title: on ? "Active" : "Inactive", onclick: fn });
+    const editable = (value, save) => {
+      const inp = h("input", { type: "text", value });
+      inp.addEventListener("change", () => save(inp.value));
+      inp.addEventListener("keydown", (e) => e.key === "Enter" && inp.blur());
+      return inp;
+    };
+    const KIND = {
+      question: { tab: "Questions", add: "Add a question", hint: "Would you rather… option A or option B? Keep both short and equally tempting (or equally awful). The game shuffles which side each option lands on.", ph: "Option A, e.g. Have everyone read your search history" },
+      pack: { tab: "Booster packs", add: "Add a booster pack", hint: "A pack groups questions. Hosts pick packs in the lobby. Switch a pack off to hide all its questions.", ph: "Dirty Minds" },
+    };
+    const select = (opts, cur, onchange) => { const el = h("select", { class: "input", onchange: (e) => onchange(e.target.value) }, opts.map(([v, l]) => h("option", { value: v, selected: String(v) === String(cur) }, l))); return el; };
+
+    function kindTab(kind) {
+      const k = KIND[kind];
+      const packs = data.items.filter((it) => it.kind === "pack");
+      const packOpts = packs.map((p) => [p.data.key, p.text]);
+      const text = h("input", { class: "input", placeholder: k.ph, maxlength: kind === "pack" ? 40 : 80 });
+      let newPack = packOpts[0]?.[0] ?? "";
+      const bIn = kind === "question" ? h("input", { class: "input", placeholder: "Option B, e.g. Have your parents read all your messages", maxlength: 120 }) : null;
+      const extra = kind === "question"
+        ? h("div", { style: "display:grid;gap:8px" }, bIn, h("div", { class: "row" }, select(packOpts, newPack, (v) => (newPack = v))))
+        : h("input", { class: "input", placeholder: "Short description (blurb)", maxlength: 140 });
+      const key = kind === "pack" ? h("input", { class: "input", placeholder: "Key (lowercase, no spaces), e.g. berlinnight", maxlength: 24 }) : null;
+      const add = async () => {
+        const body = { kind, text: text.value, data: kind === "question" ? { pack: newPack, b: bIn.value } : { key: key.value, blurb: extra.value } };
+        if (kind === "question" && !bIn.value.trim()) return toast("Option B is missing.");
+        await api("POST", "items", body); toast("Added"); await reload();
+      };
+      const filter = h("select", { class: "input" }, h("option", { value: "" }, "All packs"), packOpts.map(([v, l]) => h("option", { value: v, selected: v === kindTab.filter }, l)));
+      filter.addEventListener("change", () => { kindTab.filter = filter.value; render(); });
+      const rows = data.items.filter((it) => it.kind === kind && (kind !== "question" || !kindTab.filter || it.data.pack === kindTab.filter));
+      return [
+        h("div", { class: "card" }, h("span", { class: "label" }, k.add), h("p", { class: "muted", style: "font-size:13px;margin:0" }, k.hint),
+          text, key, extra, h("button", { class: "btn", onclick: add }, "Add")),
+        kind === "question" ? filter : null,
+        h("span", { class: "pixel muted" }, `${rows.filter((r) => r.active).length} active · ${rows.length} total`),
+        h("div", { class: "list" }, rows.map((it) => h("div", { class: `item ${it.active ? "" : "off"}` },
+          h("div", { style: "display:grid;gap:4px" },
+            kind === "pack" ? h("span", { class: "tag" }, it.data.key) : null,
+            editable(it.text, async (v) => { await api("PUT", "items/" + it.id, { text: v }); toast("Saved"); await reload(); }),
+            kind === "question"
+              ? h("div", { style: "display:grid;gap:6px;padding-left:8px" },
+                  h("div", { class: "row", style: "gap:6px" }, h("span", { class: "pixel muted", style: "font-size:9px" }, "or B"),
+                    editable(it.data.b || "", async (v) => { await api("PUT", "items/" + it.id, { data: { ...it.data, b: v } }); toast("Saved"); await reload(); })),
+                  h("div", { class: "row", style: "gap:6px" },
+                    select(packOpts, it.data.pack, async (v) => { await api("PUT", "items/" + it.id, { data: { ...it.data, pack: v } }); toast("Saved"); await reload(); })))
+              : h("div", { class: "row", style: "gap:6px;padding-left:8px" }, h("span", { class: "pixel muted", style: "font-size:9px" }, "blurb"),
+                  editable(it.data.blurb || "", async (v) => { await api("PUT", "items/" + it.id, { data: { ...it.data, blurb: v } }); toast("Saved"); await reload(); }),
+                  h("input", { type: "color", value: it.data.color || "#fc048c", onchange: async (e) => { await api("PUT", "items/" + it.id, { data: { ...it.data, color: e.target.value } }); toast("Saved"); await reload(); } }))),
+          h("div", { class: "acts" },
+            toggle(it.active, async () => { await api("PUT", "items/" + it.id, { active: !it.active }); await reload(); }),
+            h("button", { class: "del", title: "Delete", onclick: async () => { if (confirm("Delete this?")) { await api("DELETE", "items/" + it.id); await reload(); } } }, "×"))))),
+      ];
+    }
+
+    const lines = (v) => String(v || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    const LABELS = {
+      minority: "Sips for the smaller side", lone: "Sips when alone on a side (3+ players)", split: "Sips for everyone on a 50/50 split", chicken: "Sips for no pick in time",
+      pickSeconds: "Time to pick (seconds)", revealSeconds: "Reveal (seconds)",
+      minPlayers: "Minimum players", maxPlayers: "Maximum players", questions: "Default questions per game", botPace: "Bot thinking time in % (100 = normal, 50 = twice as fast)",
+    };
+    function settingsTab() {
+      const s = structuredClone(data.settings);
+      const group = (title, key) => h("div", { class: "card" }, h("span", { class: "label" }, title),
+        h("div", { class: "grid2" }, Object.entries(s[key]).map(([k, v]) => h("label", {}, h("span", { style: "font-size:14px" }, LABELS[k] || k),
+          h("input", { class: "input", type: "number", min: 0, value: v, onchange: (e) => (s[key][k] = Number(e.target.value)) })))));
+      return [
+        h("p", { class: "muted", style: "font-size:13px" }, "A question ends as soon as everyone has picked, or when the time is up."), group("Sips", "sips"), group("Timers", "timers"), group("Game", "game"),
+        h("button", { class: "btn", onclick: async () => { data.settings = await api("PUT", "settings", s); toast("Settings saved. New games use them."); render(); } }, "Save settings"),
+        h("button", { class: "link", onclick: async () => { if (confirm("Reset all settings to default?")) { data.settings = await api("DELETE", "settings"); render(); } } }, "Reset to defaults"),
+      ];
+    }
+
+    function render() {
+      const tabs = [...Object.entries(KIND).map(([id, k]) => [id, k.tab]), ["settings", "Rules & timers"]];
+      const body = tab === "settings" ? settingsTab() : kindTab(tab);
+      $app.replaceChildren(h("section", { class: "screen", style: "animation:none" },
+        h("div", { class: "row", style: "justify-content:space-between;padding-top:12px" },
+          h("h1", { class: "h1", style: "color:var(--pink)" }, "PICK YOUR SIN · admin"),
+          h("button", { class: "link", onclick: () => { sessionStorage.removeItem("pys:admin"); token = ""; renderLogin(); } }, "Log out")),
+        h("div", { class: "tabs", role: "tablist" }, tabs.map(([id, label]) => h("button", { class: "chip", role: "tab", "aria-selected": String(tab === id), onclick: () => { tab = id; render(); } }, label))),
+        body));
+    }
+
+    token ? reload().catch(() => {}) : renderLogin();
+  </script>
+</body>
+</html>
