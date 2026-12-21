@@ -1,0 +1,2 @@
+Grenze Gotisch (Black 900) by Omnibus-Type, SIL Open Font License 1.1, https://fonts.google.com/specimen/Grenze+Gotisch
+Used only to render the logo image (public/img/pys-logo.webp); the font is not shipped to players.

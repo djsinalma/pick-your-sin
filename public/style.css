@@ -381,7 +381,7 @@ body.is-present:hover { cursor: default; }
    PICK YOUR SIN: split-screen background, the duel (A vs B), reveal, sin meter
    ====================================================================================== */
 :root { --sa: #00e0ff; --sb: #fc048c; }
-.hud__logo { height: 30px; }
+.hud__logo { height: 42px; margin: -6px 0; }
 
 /* Split-screen photo (scripts/bg.mjs): left = innocent rooftop pool at dawn, right = the bunker rave.
    The glowing seam runs through the middle of the photo at the same slant as the cut. */
@@ -402,7 +402,7 @@ body:not([data-bg]) .bg__tint, body[data-bg="home"] .bg__tint { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .bg__seam, .bg__tint { animation: none; } }
 
 /* Home logo: a bit bigger, it carries the A|B split itself. */
-.logo__mark img { width: min(100%, 420px); height: auto; }
+.logo__mark img { width: min(100%, 360px); height: auto; }
 
 /* Question head */
 .qhead { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; }

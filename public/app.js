@@ -2,7 +2,7 @@
 // this file only renders state and sends player actions.
 
 // Must match src/build.ts. A different server build makes the page reload itself.
-const BUILD = "2026-12-21.1";
+const BUILD = "2026-12-21.2";
 
 import * as Fx from "/kit/fx.js?v=2026-12-19.4";
 import { h, toast, confetti, qrSvg, keepAwake, toggleFullscreen } from "/kit/kit.js?v=2026-12-19.4";
@@ -326,7 +326,7 @@ function renderPresentSetup() {
   };
   $app.append(h("section", { class: "screen" },
     h("div", { class: "row", style: "justify-content:space-between" }, h("span", { class: "eyebrow" }, "presentation mode"), h("button", { class: "link", onclick: () => renderHome() }, "Back")),
-    h("div", { class: "logo" }, h("h1", { class: "logo__mark" }, h("img", { src: LOGO(), alt: "PICK YOUR SIN", width: 900, height: 420 }))),
+    h("div", { class: "logo" }, h("h1", { class: "logo__mark" }, h("img", { src: LOGO(), alt: "PICK YOUR SIN", width: 731, height: 543 }))),
     h("div", { class: "card home-join" },
       h("div", { class: "row" }, tvIcon("tv--lg"), h("p", { style: "margin:0" }, "Put this screen on a TV or beamer. It doesn't play: it shows the room code, every question in giant split screen, who picked what and who has to drink. Everyone plays on their phone.")),
       h("button", { class: "btn", onclick: create }, "Open a new room on this screen"),
@@ -393,7 +393,7 @@ function renderHome() {
   };
   $app.append(h("section", { class: "screen" },
     h("div", { class: "logo" },
-      h("h1", { class: "logo__mark" }, h("img", { src: LOGO(), alt: "PICK YOUR SIN", width: 900, height: 420 })),
+      h("h1", { class: "logo__mark" }, h("img", { src: LOGO(), alt: "PICK YOUR SIN", width: 731, height: 543 })),
       h("p", { class: "logo__tag" }, "Two choices. ", h("b", {}, "One confession.")),
     ),
     h("div", { class: "card home-join" },

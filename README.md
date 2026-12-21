@@ -37,7 +37,7 @@ All sips and timers are adjustable in `/admin`. Options A and B are shuffled per
 - **Art:** split-screen background from two original Canva AI photos (left: rooftop infinity pool at dawn, right: bunker rave with pink lasers),
   composed with a slanted cut; the glowing seam is CSS (`.bg__seam`). Files `public/img/home.webp` (16:9), `home-small.webp` (phones),
   `blur.webp` (in game). Full-size sources in the Sin Alma project files (sin-alma-store/pick-your-sin/).
-  Logo: `node scripts/logo.mjs` (Audiowide from the kit, "SIN" cut cyan | pink like the background) -> `public/img/pys-logo.webp`.
+  Logo: `node scripts/logo.mjs` (chrome-white blackletter, Grenze Gotisch Black, SIL OFL, with the cyan | pink split glow) -> `public/img/pys-logo.webp`.
 - **Presentation Mode:** `/?present` or the TV chip in the lobby: giant split-screen question, who's in, the reveal with avatars on each side, the replay and the final.
 
 ## Develop
